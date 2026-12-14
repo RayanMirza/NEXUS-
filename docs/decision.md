@@ -36,4 +36,29 @@ These are constraints already approved by the project owner. They are listed her
 
 ## Decisions
 
-_No feature-specific decisions recorded yet._
+### DEC-001 — Use a shared PostgreSQL connection pool
+
+- **Status:** Approved
+- **Date:** 2026-11-22
+- **Area:** Database
+- **Decision:** NEXUS uses one exported `pg` connection pool configured from the validated `DATABASE_URL`.
+- **Why (user writes):** A shared pool reuses a small set of open database connections across requests instead of opening a new one for every query.
+- **Alternatives rejected:** Opening a new PostgreSQL connection for each operation; it adds connection overhead and makes connection lifecycle management harder. An ORM was not introduced because this foundation needs direct PostgreSQL behavior to remain visible.
+- **Trade-off:** A shared pool reuses connections, but callers and tests must close the pool during shutdown to avoid open handles.
+- **Failure behavior:** Invalid or missing connection configuration stops startup before a pool is created. A failed query rejects to its caller; retry and transaction policy are not implemented at this foundation stage.
+- **Proving test:** `test/postgres.integration.test.ts` runs `SELECT 1 AS ready` against the configured PostgreSQL instance and closes the pool. Verified by `npm test` on 2026-11-22: 3 test files and 4 tests passed.
+- **Related files:** `src/config/env.ts`, `src/db/postgres.ts`, `test/postgres.integration.test.ts`, `.env.example`
+
+### DEC-002 - Use one shared Redis client
+
+- **Status:** Approved
+- **Date:** 2026-11-27
+- **Area:** Reliability
+- **Decision:** NEXUS uses one exported Redis client configured from the validated `REDIS_URL`.
+- **Why (user writes):** We use one shared Redis client so all future modules use the same validated configuration and connection behavior.
+- **Alternatives rejected:** Creating a Redis client in each API route or future worker; that would create redundant connections and make error handling and shutdown inconsistent.
+- **Trade-off:** A shared client centralizes configuration and logging, but the application lifecycle must connect and close it deliberately. Stream topology and retry policy remain undecided.
+- **Failure behavior:** When Redis cannot be reached, the client emits an error that Pino logs. This foundation does not yet define worker retry, Streams, or acknowledgement behavior.
+- **Proving test:** `test/redis.integration.test.ts` connects to Redis, expects `PING` to return `PONG`, then closes the client. Verified by `npm test -- test/redis.integration.test.ts` on 2026-11-27: 1 test file and 1 test passed.
+- **Related files:** `src/config/env.ts`, `src/redis/client.ts`, `test/redis.integration.test.ts`, `.env.example`
+
