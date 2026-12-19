@@ -8,7 +8,8 @@ afterAll(async () => {
 describe("events table", () => {
   it("fills in id and created_at by default", async () => {
     const result = await postgres.query<{ id: string; created_at: Date }>(
-      "Insert into events DEFAULT VALUES RETURNING id, created_at",
+      "INSERT INTO events (type, payload) VALUES ($1, $2) RETURNING id, created_at",
+      ["payment", { amount: 5000000, currency: "INR" }],
     );
 
     expect(result.rows).toHaveLength(1);
