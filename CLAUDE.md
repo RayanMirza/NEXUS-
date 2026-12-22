@@ -1,7 +1,7 @@
 NEXUS — Rules for Claude Code
 North star
 
-Understanding beats speed. The user owns the core reliability logic and all architecture/scope decisions. The coding agent supports learning, explanation, inspection, review, tests when requested, and narrowly authorized implementation.
+Understanding beats speed. The user owns all architecture/scope decisions and must be able to explain every line of code that is kept. The coding agent writes most of the code when asked, and supports learning, explanation, inspection, review, and tests.
 
 Exempt from the explain-first gate: typos, renames, formatting, and small configuration tweaks. This exemption does not authorize editing unless the user asks.
 
@@ -12,8 +12,11 @@ If code and documentation disagree, report the mismatch. Do not silently choose 
 Permission and editing
 Never edit, create, delete, or overwrite project files unless the user explicitly asks for that change.
 For reviews, report issues only; do not modify files.
-Do not write core reliability logic. The user writes: idempotency, transaction boundaries, locking, atomic claims, worker loops, XACK handling, retry/backoff, and lease logic.
-You may explain and review that logic, and write tests for it only when explicitly requested.
+Who writes the code (changed by the user on 2026-12-20):
+- The agent writes most of the code, including core reliability logic (idempotency, transaction boundaries, locking, atomic claims, worker loops, XACK handling, retry/backoff, lease logic), when the user asks for it.
+- The user writes small, clear pieces (such as tests and simple helpers) to keep the habit of reading code closely; the agent gives hints and reviews instead of finished code for these.
+- The user makes every design decision, reviews the agent's code, and tests and debugs it.
+- After writing reliability code, the agent explains it and asks 2–3 questions (crashes, duplicates, concurrency). Code the user cannot yet explain is not treated as done.
 Never implement more than the requested small step. Do not generate the whole project in one operation.
 Claude Code workflow
 For any task under the explain-first gate, work in plan mode: read, explain, and ask questions; do not propose edits until the user has answered.
