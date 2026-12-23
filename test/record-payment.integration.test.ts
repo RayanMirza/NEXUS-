@@ -64,9 +64,18 @@ describe("recordPayment", () => {
     const key = randomUUID();
 
     const first = await recordPayment(payment, key);
+
+    // Count every payment, so a payment saved under a new event is also noticed.
+    const before = await postgres.query<{ count: string }>(
+      "SELECT count(*) AS count FROM business_effects",
+    );
     const second = await recordPayment(changedPayment, key);
+    const after = await postgres.query<{ count: string }>(
+      "SELECT count(*) AS count FROM business_effects",
+    );
 
     expect(second.kind).toBe("conflict");
+    expect(after.rows[0].count).toBe(before.rows[0].count);
     if (first.kind !== "created") throw new Error("expected created");
 
     const effects = await postgres.query<{ amount: number }>(
