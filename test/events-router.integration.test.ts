@@ -179,4 +179,46 @@ describe("POST /events", () => {
     );
     expect(records.rows).toHaveLength(0);
   });
+  // Proves: 100 simultaneous requests with the same key create exactly one payment.
+  it("creates exactly one payment for 100 simultaneous requests with the same key", async () => {
+    // Prepare
+    const key = randomUUID();
+    const payment = {
+      type: "payment",
+      payload: { amount: 5000000, currency: "INR" },
+    };
+
+    // Run: start all 100 first (no await inside), then wait for all of them
+    const pending = Array.from({ length: 100 }, () =>
+      fetch(`${baseUrl}/events`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": key,
+        },
+        body: JSON.stringify(payment),
+      }),
+    );
+    const responses = await Promise.all(pending);
+
+    // Check 1 and 2: one created, the rest replayed
+    const statuses = responses.map((response) => response.status);
+    expect(statuses.filter((status) => status === 201)).toHaveLength(1);
+    expect(statuses.filter((status) => status === 200)).toHaveLength(99);
+
+    // Check 3: every reply points at the same event
+    const bodies = await Promise.all(
+      responses.map((response) => response.json()),
+    );
+    const eventIds = new Set(bodies.map((body) => body.eventId));
+    expect(eventIds.size).toBe(1);
+
+    // Check 4: the database holds exactly one payment for that event
+    const [eventId] = eventIds;
+    const effects = await postgres.query(
+      "SELECT id FROM business_effects WHERE event_id = $1",
+      [eventId],
+    );
+    expect(effects.rows).toHaveLength(1);
+  });
 });
