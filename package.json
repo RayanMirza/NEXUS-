@@ -10,6 +10,7 @@
     "test": "vitest run",
     "dev": "tsx watch src/server.ts",
     "typecheck": "tsc --noEmit",
+    "demo:1": "tsx scripts/demo-1.ts",
     "migrate:create": "node-pg-migrate create --migration-file-language ts --migrations-dir migrations --envPath .env",
     "migrate:up": "node-pg-migrate up --migrations-dir migrations --envPath .env",
     "migrate:down": "node-pg-migrate down --migrations-dir migrations --envPath .env"

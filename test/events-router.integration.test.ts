@@ -4,6 +4,7 @@ import type { Server } from "node:http";
 import { postgres } from "../src/db/postgres.js";
 import { randomUUID } from "node:crypto";
 import { createApp } from "../src/app.js";
+import { sendConcurrentPayments } from "../scripts/send-concurrent-payments.js";
 let server: Server;
 let baseUrl: string;
 
@@ -189,17 +190,8 @@ describe("POST /events", () => {
     };
 
     // Run: start all 100 first (no await inside), then wait for all of them
-    const pending = Array.from({ length: 100 }, () =>
-      fetch(`${baseUrl}/events`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Idempotency-Key": key,
-        },
-        body: JSON.stringify(payment),
-      }),
-    );
-    const responses = await Promise.all(pending);
+    //
+    const responses = await sendConcurrentPayments(baseUrl, key, payment, 100);
 
     // Check 1 and 2: one created, the rest replayed
     const statuses = responses.map((response) => response.status);
